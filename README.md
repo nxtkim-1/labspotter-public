@@ -26,6 +26,32 @@ Built by Thomas Kim for the Meta Global AI Developer Hackathon. Powered by Meta 
 
 A saved time means when an entry was saved, not proof of when an event happened. Restoring a record does not establish the bench's current condition.
 
+## Architecture
+
+The constraint this project is built around: **a model's claim and a person's confirmation are different kinds of record, and the system never lets one pose as the other.**
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#f2f5ff", "primaryBorderColor": "#445566", "primaryTextColor": "#111111", "lineColor": "#333333", "fontSize": "15px"}}}%%
+flowchart TD
+  C["Video clip"] --> E["V-JEPA 2 encoder"] --> HD["Action head<br/>(hash-checked)"] --> CL["Model claim"] --> AG["Agent + code gate"] --> PR["Review alert"]
+  OP["Operator notes + taps"] --> CF["User confirmation"]
+  VG["Voice gate (opt-in)"] --> DRAFT["Transcript draft"] --> CF
+  CL --> ST[("Evidence store<br/>hash-chained")]
+  CF --> ST
+  PR --> ST
+  ST -- "verified on load" --> FR["Freeze / resume gate"]
+  linkStyle default stroke:#333333,stroke-width:1.5px,color:#111111
+```
+
+1. A short clip becomes features through the frozen V-JEPA 2 encoder; the shipped head configuration (`heads/active.json`) names the head file and its SHA-256, and the pipeline refuses to load anything else.
+2. Every classifier output is written as a model claim with status `unvalidated_model_claim`. The validated set stays empty: no code path approves a step on the model's word (chain/action_clip.py).
+3. The operator's own actions, typed notes, edited transcript drafts, guide-step taps, are separate records from the claims.
+4. Everything lands in an append-only, hash-chained log per run. `load_run()` re-verifies the chain and the fsynced heads sidecar and refuses to load altered history, so a restored session is exactly the session that was saved.
+5. Freeze/resume compares the current bench state with the snapshot (moved, missing, extra, colour); differences block until a person acknowledges them.
+6. Voice and Meta features are narrow, gated and metered, and are off unless the operator enables them for that launch.
+
+Design decisions and what is not yet measured: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+
 ## What makes it work
 
 ### Meta video features, a trained lab-action head
