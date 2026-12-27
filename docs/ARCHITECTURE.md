@@ -45,9 +45,3 @@ A 4-second clip goes through the frozen V-JEPA 2 encoder; the shipped head confi
 
 - Choice: stdlib-only accounts: scrypt password hashing with per-user salt, 32-byte session tokens stored as SHA-256, HttpOnly cookie, per (IP, username) throttling, optional invite code (auth.py).
 - Limits: one SQLite file under the runs directory; on a host with an ephemeral disk accounts are lost on redeploy unless LABSPOTTER_RUNS points at a persistent disk (documented). No email, no password recovery.
-
-## Interview questions this doc should let the owner answer
-
-- A row is deleted from the middle of a run's log. Where does the next load fail, and why?
-- Why does the validated set stay empty even when the model is confident?
-- What exactly leaves the machine when voice is on, and what caps the cost?
